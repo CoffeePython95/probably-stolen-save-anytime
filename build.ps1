@@ -1,7 +1,8 @@
 param(
     [string]$GameDir = "",
     [string]$Dotnet = "",
-    [switch]$Install
+    [switch]$Install,
+    [switch]$NoInstall
 )
 
 $ErrorActionPreference = "Stop"
@@ -97,14 +98,23 @@ Compress-Archive -Path $dist -DestinationPath $archive -CompressionLevel Optimal
 Write-Host "Package: $dist"
 Write-Host "Release archive: $archive"
 
-if ($Install) {
+if ($NoInstall) {
+    Write-Host "Skipped installing into the game (-NoInstall)."
+} else {
     $target = Join-Path $GameDir "Mods\SaveAnytime"
-    if (Test-Path $target) {
-        Remove-Item $target -Recurse -Force
-    }
+    $running = Get-Process -Name "Probably Stolen" -ErrorAction SilentlyContinue
 
-    New-Item -ItemType Directory -Force -Path $target | Out-Null
-    Copy-Item (Join-Path $dist "*") $target -Recurse
-    Write-Host "Installed to: $target"
-    Write-Host "Enable/trust 'Save Anytime' in the Mods screen, then restart the game."
+    if ($running) {
+        Write-Warning "Probably Stolen is running (PID $($running.Id)); skipped installing the new build."
+        Write-Warning "Close the game and run .\build.ps1 again to install it."
+    } else {
+        if (Test-Path $target) {
+            Remove-Item $target -Recurse -Force
+        }
+
+        New-Item -ItemType Directory -Force -Path $target | Out-Null
+        Copy-Item (Join-Path $dist "*") $target -Recurse
+        Write-Host "Installed to: $target"
+        Write-Host "Enable/trust 'Save Anytime' in the Mods screen, then restart the game."
+    }
 }

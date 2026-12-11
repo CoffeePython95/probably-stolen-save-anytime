@@ -75,6 +75,37 @@ internal static class ManualSaveController
         }
     }
 
+    /// <summary>
+    /// True once a save has been loaded into the store scene. The game's
+    /// isInMainMenu flag is not reliable here: when a mod or a scene callback
+    /// creates PlayerStore before the main-menu scene resets NewGameData, the
+    /// flag can remain true after a later load, which would silently disable
+    /// this mod's buttons and hotkeys. Treat a real PlayerStore that belongs
+    /// to an EmporiumEntry as the authoritative "in a run" signal.
+    /// </summary>
+    internal static bool IsInLiveRun
+    {
+        get
+        {
+            if (NewGameData.Instance == null || NewGameData.Instance.isShowcase)
+            {
+                return false;
+            }
+
+            if (!PlayerStore.HasInstance || PlayerStore.Instance == null)
+            {
+                return false;
+            }
+
+            if (PlayerStore.Instance.saveSlotId < 0)
+            {
+                return false;
+            }
+
+            return EmporiumEntry.Instance != null;
+        }
+    }
+
     internal static void OnGameLoaded()
     {
         saving = false;
@@ -85,6 +116,38 @@ internal static class ManualSaveController
         // loading, even if the initial cooldown already elapsed.
         float now = Time.realtimeSinceStartup;
         loadBlockedUntil = Mathf.Max(loadBlockedUntil, now + LoadSettleSeconds);
+
+        if (NewGameData.Instance != null)
+        {
+            bool staleMainMenuFlag = NewGameData.Instance.isInMainMenu;
+            NewGameData.Instance.isInMainMenu = false;
+
+            if (ModEntry.Log != null)
+            {
+                int slotId = PlayerStore.HasInstance ? PlayerStore.Instance.saveSlotId : -1;
+                bool liveRun = IsInLiveRun;
+
+                if (staleMainMenuFlag)
+                {
+                    ModEntry.Log.Warning(
+                        "A save finished loading while the game still reported the main menu; cleared the stale flag.");
+                }
+
+                if (liveRun)
+                {
+                    ModEntry.Log.Log("Save loaded for slot " + slotId + "; save/load is active.");
+                }
+                else
+                {
+                    ModEntry.Log.Warning(
+                        "Save loaded for slot " + slotId +
+                        " but the live-run check failed; save/load will stay disabled. " +
+                        "PlayerStore=" + PlayerStore.HasInstance +
+                        ", EmporiumEntry=" + (EmporiumEntry.Instance != null) +
+                        ", showcase=" + NewGameData.Instance.isShowcase + ".");
+                }
+            }
+        }
 
         ManualHistoryStore.Initialize();
 
@@ -380,14 +443,7 @@ internal static class ManualSaveController
 
     internal static bool HasManualSaveForCurrentRun()
     {
-        if (!PlayerStore.HasInstance || PlayerStore.Instance == null)
-        {
-            return false;
-        }
-
-        if (NewGameData.Instance == null ||
-            NewGameData.Instance.isShowcase ||
-            NewGameData.Instance.isInMainMenu)
+        if (!IsInLiveRun)
         {
             return false;
         }
@@ -547,24 +603,7 @@ internal static class ManualSaveController
 
     private static bool CanSave()
     {
-        if (!PlayerStore.HasInstance || PlayerStore.Instance == null)
-        {
-            return false;
-        }
-
-        if (PlayerStore.Instance.saveSlotId < 0)
-        {
-            return false;
-        }
-
-        if (NewGameData.Instance == null ||
-            NewGameData.Instance.isShowcase ||
-            NewGameData.Instance.isInMainMenu)
-        {
-            return false;
-        }
-
-        if (EmporiumEntry.Instance == null)
+        if (!IsInLiveRun)
         {
             return false;
         }
@@ -579,24 +618,7 @@ internal static class ManualSaveController
 
     private static bool CanLoad()
     {
-        if (!PlayerStore.HasInstance || PlayerStore.Instance == null)
-        {
-            return false;
-        }
-
-        if (PlayerStore.Instance.saveSlotId < 0)
-        {
-            return false;
-        }
-
-        if (NewGameData.Instance == null ||
-            NewGameData.Instance.isShowcase ||
-            NewGameData.Instance.isInMainMenu)
-        {
-            return false;
-        }
-
-        return true;
+        return IsInLiveRun;
     }
 
     private static string ChooseHistoryName(int slotId, int dayCount, out DateTime stamp)

@@ -65,7 +65,7 @@ No build tools are needed.
 4. Start the game, open **Mods**, trust/enable **Save Anytime**, and restart.
    The mod requests the `files` capability because it moves save files.
 
-The mod targets **Probably Stolen 0.46D**.
+The mod targets **Probably Stolen 1.0.1.5**.
 
 ## Usage
 
@@ -127,14 +127,16 @@ dist\SaveAnytime\                  unpacked mod folder
 dist\SaveAnytime-v<version>.zip    release archive
 ```
 
-To build, package and install directly into the local game:
+To build, package and install into the local game:
 
 ```powershell
-.\build.ps1 -GameDir "E:\SteamLibrary\steamapps\common\Probably Stolen" -Install
+.\build.ps1 -GameDir "E:\SteamLibrary\steamapps\common\Probably Stolen"
 ```
 
-Then enable/trust the mod in the game's **Mods** screen and restart. Pass
-`-GameDir` if the game is installed elsewhere.
+The build installs the new DLL into the game's `Mods\SaveAnytime` folder
+automatically when the game is closed. If the game is running, install is
+skipped; close it and run the command again. Pass `-NoInstall` to only produce
+the package, or `-GameDir` if the game is installed elsewhere.
 
 The build uses the game's own `Assembly-CSharp.dll`, so it cannot be compiled
 on a machine without the game installed.

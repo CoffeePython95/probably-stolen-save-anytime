@@ -345,9 +345,7 @@ internal static class StoreUIManagerUpdateHotkeysPatch
                 return;
             }
 
-            if (NewGameData.Instance == null ||
-                NewGameData.Instance.isShowcase ||
-                NewGameData.Instance.isInMainMenu)
+            if (!ManualSaveController.IsInLiveRun)
             {
                 return;
             }

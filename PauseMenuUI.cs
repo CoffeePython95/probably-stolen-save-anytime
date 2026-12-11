@@ -14,6 +14,8 @@ internal static class PauseMenuUI
     private const string LoadIdleText = "Load Quicksave";
     private const float PanelHeightIncrease = 50f;
 
+    private static bool reportedLookupFailure;
+
     internal static void Ensure(EscapeUIManager manager)
     {
         if (!ModEntry.Enabled || !Settings.Enabled || manager == null || manager.menuPanel == null)
@@ -21,9 +23,7 @@ internal static class PauseMenuUI
             return;
         }
 
-        if (NewGameData.Instance == null ||
-            NewGameData.Instance.isShowcase ||
-            NewGameData.Instance.isInMainMenu)
+        if (!ManualSaveController.IsInLiveRun)
         {
             Remove();
             return;
@@ -34,6 +34,7 @@ internal static class PauseMenuUI
             Transform escapeMenu = FindEscapeMenu(manager.menuPanel.transform);
             if (escapeMenu == null)
             {
+                ReportLookupFailure("the _EscapeMenu panel was not found");
                 return;
             }
 
@@ -45,6 +46,7 @@ internal static class PauseMenuUI
 
             if (template == null)
             {
+                ReportLookupFailure("no button template was found");
                 return;
             }
 
@@ -67,6 +69,7 @@ internal static class PauseMenuUI
             if (save != null && load != null)
             {
                 EnsurePanelHeight(escapeMenu, 2);
+                reportedLookupFailure = false;
             }
         }
         catch (Exception ex)
@@ -76,6 +79,18 @@ internal static class PauseMenuUI
                 ModEntry.Log.Warning("Could not add the pause-menu buttons: " + ex);
             }
         }
+    }
+
+    private static void ReportLookupFailure(string reason)
+    {
+        if (reportedLookupFailure || ModEntry.Log == null)
+        {
+            return;
+        }
+
+        reportedLookupFailure = true;
+        ModEntry.Log.Warning(
+            "The pause-menu buttons were not added because " + reason + ".");
     }
 
     internal static void ShowSaveFeedback(bool success)
